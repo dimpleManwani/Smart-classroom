@@ -1,4 +1,4 @@
-import { Component, HostListener, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule, RouterOutlet, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -8,6 +8,7 @@ import { AuthService } from '../shared/services/auth.service';
   selector: 'app-parent-layout',
   standalone: true,
   imports: [CommonModule, RouterModule, RouterOutlet],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="app">
       <div class="sidebar-overlay" *ngIf="isMobile() && !collapsed()" (click)="closeSidebar()"></div>

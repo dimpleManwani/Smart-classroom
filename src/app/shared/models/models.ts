@@ -12,6 +12,39 @@ export interface User {
   childId?: string;
 }
 
+export interface CampusAccount {
+  id: string;
+  role: User['role'];
+  loginId: string;
+  password: string;
+  name: string;
+  email: string;
+  empId?: string;
+  rollNo?: string;
+  class?: string;
+  section?: string;
+  linkedTeacherId?: string;
+  linkedStudentId?: string;
+  childId?: string;
+  active: boolean;
+}
+
+export interface AccessRole {
+  key: User['role'];
+  name: string;
+  icon: string;
+  access: string[];
+}
+
+export interface CampusCatalog {
+  classes: string[];
+  sessions: string[];
+  subjects: string[];
+  roomPurposes: string[];
+  roomTypes: string[];
+  announcementAudiences: string[];
+}
+
 export interface Teacher {
   id: string;
   name: string;

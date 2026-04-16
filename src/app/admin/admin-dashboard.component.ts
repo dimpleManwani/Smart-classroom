@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { DataService } from '../shared/services/data.service';
@@ -7,6 +7,7 @@ import { DataService } from '../shared/services/data.service';
   selector: 'app-admin-dashboard',
   standalone: true,
   imports: [CommonModule, RouterModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-header">
       <div>
@@ -83,5 +84,5 @@ import { DataService } from '../shared/services/data.service';
 })
 export class AdminDashboardComponent {
   constructor(public data: DataService) {}
-  feeSummary() { return this.data.getFeeCollectionSummary(); }
+  feeSummary = computed(() => this.data.getFeeCollectionSummary());
 }

@@ -1,5 +1,5 @@
 // src/app/hod/hod-layout.component.ts
-import { Component, HostListener, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { AuthService } from '../shared/services/auth.service';
@@ -10,6 +10,7 @@ import { filter } from 'rxjs/operators';
   selector: 'app-hod-layout',
   standalone: true,
   imports: [CommonModule, RouterOutlet, RouterModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="app">
       <div class="sidebar-overlay" *ngIf="isMobile() && !collapsed()" (click)="closeSidebar()"></div>

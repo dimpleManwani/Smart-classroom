@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../shared/services/auth.service';
-import { CLASSES, DataService, SUBJECTS, today } from '../shared/services/data.service';
+import { DataService, today } from '../shared/services/data.service';
 
 @Component({
   selector: 'app-teacher-planner',
@@ -21,11 +21,11 @@ import { CLASSES, DataService, SUBJECTS, today } from '../shared/services/data.s
         <div class="card-title">Plan New Lesson</div>
         <div class="form-row">
           <div class="form-group"><label>Date</label><input type="date" [(ngModel)]="form.date" /></div>
-          <div class="form-group"><label>Class</label><select [(ngModel)]="form.class"><option *ngFor="let c of classes" [value]="c">{{c}}</option></select></div>
+          <div class="form-group"><label>Class</label><select [(ngModel)]="form.class"><option *ngFor="let c of data.classes()" [value]="c">{{c}}</option></select></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label>Section</label><select [(ngModel)]="form.section"><option>A</option><option>B</option><option>C</option></select></div>
-          <div class="form-group"><label>Subject</label><select [(ngModel)]="form.subject"><option *ngFor="let s of subjects" [value]="s">{{s}}</option></select></div>
+          <div class="form-group"><label>Section</label><select [(ngModel)]="form.section"><option *ngFor="let section of data.sectionsForClass(form.class)" [value]="section">{{section}}</option></select></div>
+          <div class="form-group"><label>Subject</label><select [(ngModel)]="form.subject"><option *ngFor="let s of data.subjects()" [value]="s">{{s}}</option></select></div>
         </div>
         <div class="form-group"><label>Topic</label><input [(ngModel)]="form.topic" /></div>
         <div class="form-group"><label>Objectives</label><textarea [(ngModel)]="form.objectives"></textarea></div>
@@ -55,8 +55,6 @@ import { CLASSES, DataService, SUBJECTS, today } from '../shared/services/data.s
   `]
 })
 export class TeacherPlannerComponent {
-  classes = CLASSES;
-  subjects = SUBJECTS;
   form = { date: today(), class: 'MCA', section: 'A', subject: 'Data Structures', topic: '', objectives: '', status: 'planned' as const };
   constructor(public auth: AuthService, public data: DataService) {}
   plans() { return this.data.getTeacherLessonPlans(this.auth.currentUser()?.id || ''); }

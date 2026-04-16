@@ -1,5 +1,5 @@
 // src/app/student/student-dashboard.component.ts
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { AuthService } from '../shared/services/auth.service';
@@ -9,6 +9,7 @@ import { DataService, initials, avatarColor } from '../shared/services/data.serv
   selector: 'app-student-dashboard',
   standalone: true,
   imports: [CommonModule, RouterModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-header">
       <div>
@@ -106,20 +107,26 @@ export class StudentDashboardComponent {
   initials = initials; avatarColor = avatarColor;
   constructor(public auth: AuthService, public data: DataService) {}
 
-  uid()        { return this.auth.currentUser()?.id || ''; }
-  firstName()  { return this.auth.currentUser()?.name.split(' ')[0] || ''; }
-  myData()     { return this.data.getStudent(this.uid()); }
-  myTeacher()  { const s = this.myData(); return s ? this.data.getTeacher(s.teacherId) : null; }
-  stats()      { return this.data.getAttendanceStats(this.uid()); }
-  myTT()       { const s = this.myData(); return s ? this.data.getTimetableFor(s.class, s.section) : []; }
+  uid = computed(() => this.auth.currentUser()?.id || '');
+  firstName = computed(() => this.auth.currentUser()?.name.split(' ')[0] || '');
+  myData = computed(() => this.data.getStudent(this.uid()));
+  myTeacher = computed(() => {
+    const s = this.myData();
+    return s ? this.data.getTeacher(s.teacherId) : null;
+  });
+  stats = computed(() => this.data.getAttendanceStats(this.uid()));
+  myTT = computed(() => {
+    const s = this.myData();
+    return s ? this.data.getTimetableFor(s.class, s.section) : [];
+  });
   todayDay()   { return new Date().toLocaleDateString('en-US', { weekday: 'long' }); }
-  todayClasses(){ return this.myTT().filter(tt => tt.day === this.todayDay()); }
+  todayClasses = computed(() => this.myTT().filter(tt => tt.day === this.todayDay()));
   teacherName(id: string) { return this.data.getTeacher(id)?.name.split(' ').slice(-1)[0] || '?'; }
   roomNum(id: string)     { const r = this.data.getRoom(id); return r ? '#' + r.number : '?'; }
-  recentAnn()  {
+  recentAnn = computed(() => {
     const s = this.myData();
     return this.data.announcements().filter(a =>
       a.to === 'all' || (s && (a.to === s.class + '-' + s.section || a.to === 'students'))
     );
-  }
+  });
 }

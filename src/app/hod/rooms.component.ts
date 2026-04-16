@@ -2,7 +2,7 @@
 import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { DataService, CLASSES, today } from '../shared/services/data.service';
+import { DataService } from '../shared/services/data.service';
 
 @Component({
   selector: 'app-rooms',
@@ -59,7 +59,7 @@ import { DataService, CLASSES, today } from '../shared/services/data.service';
         <div class="form-row">
           <div class="form-group"><label>Room Number</label><input [(ngModel)]="nr.number" placeholder="203" /></div>
           <div class="form-group"><label>Type</label>
-            <select [(ngModel)]="nr.type"><option *ngFor="let t of roomTypes" [value]="t">{{t}}</option></select>
+            <select [(ngModel)]="nr.type"><option *ngFor="let t of data.roomTypes()" [value]="t">{{t}}</option></select>
           </div>
         </div>
         <div class="form-row">
@@ -76,7 +76,6 @@ import { DataService, CLASSES, today } from '../shared/services/data.service';
 })
 export class RoomsComponent {
   showAdd = signal(false);
-  roomTypes = ['Classroom','Lab','Seminar Hall','Staff Room','Conference Room'];
   nr: any = { number:'', type:'Classroom', capacity:60, floor:1, status:'available', features:[] };
   constructor(public data: DataService) {}
   addRoom() {

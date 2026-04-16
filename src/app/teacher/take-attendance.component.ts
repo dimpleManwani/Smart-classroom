@@ -37,6 +37,8 @@ import { TimetableEntry } from '../shared/models/models';
       </div>
 
       <div class="alert alert-success" *ngIf="alreadySubmitted(tt)">Attendance already submitted for this session today.</div>
+      <div class="alert alert-success" *ngIf="message()">{{message()}}</div>
+      <div class="alert alert-danger" *ngIf="error()">{{error()}}</div>
 
       <div class="flex flex-center justify-between mb-12">
         <span class="text-sm text-muted">{{classStudents(tt).length}} Students</span>
@@ -65,6 +67,8 @@ import { TimetableEntry } from '../shared/models/models';
 })
 export class TakeAttendanceComponent {
   selectedTT = signal<TimetableEntry | null>(null);
+  message = signal('');
+  error = signal('');
   attMap: Record<string, 'present' | 'absent'> = {};
   todayStr = today();
 
@@ -89,9 +93,12 @@ export class TakeAttendanceComponent {
     const map: Record<string, 'present' | 'absent'> = {};
     this.classStudents(tt).forEach(s => map[s.id] = status);
     this.attMap = map;
+    this.error.set('');
   }
 
   submit(tt: TimetableEntry) {
+    this.message.set('');
+    this.error.set('');
     const uid = this.uid();
     const records = this.classStudents(tt)
       .filter(s => this.attMap[s.id])
@@ -101,6 +108,11 @@ export class TakeAttendanceComponent {
         class: tt.class, section: tt.section,
       }));
 
+    if (records.length !== this.classStudents(tt).length) {
+      this.error.set('Please mark attendance for every student before submitting.');
+      return;
+    }
+
     this.data.submitStudentAttendance(records);
 
     const t = this.data.getTeacher(uid);
@@ -109,6 +121,6 @@ export class TakeAttendanceComponent {
 
     this.attMap = {};
     this.selectedTT.set(null);
-    alert('✅ Attendance submitted! Salary updated. Awaiting HOD approval.');
+    this.message.set('Attendance submitted successfully. Salary entry was also created for approval.');
   }
 }

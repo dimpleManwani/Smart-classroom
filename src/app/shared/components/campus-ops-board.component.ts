@@ -38,8 +38,50 @@ import { DataService } from '../services/data.service';
           </tbody>
         </table>
       </div>
+
+      <div class="ops-mobile-list">
+        <div class="ops-mobile-card" *ngFor="let item of items()">
+          <div class="ops-mobile-row" *ngFor="let col of config().columns">
+            <span>{{col.label}}</span>
+            <strong>{{col.value(item)}}</strong>
+          </div>
+        </div>
+      </div>
     </div>
   `,
+  styles: [`
+    .ops-mobile-list { display: none; }
+    .ops-mobile-card {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      background: rgba(255,255,255,.03);
+      margin-top: 12px;
+    }
+    .ops-mobile-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .ops-mobile-row:last-child { border-bottom: none; }
+    .ops-mobile-row span {
+      font-size: 11px;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    .ops-mobile-row strong {
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    @media (max-width: 720px) {
+      .table-wrap { display: none; }
+      .ops-mobile-list { display: block; }
+    }
+  `]
 })
 export class CampusOpsBoardComponent {
   private route = inject(ActivatedRoute);

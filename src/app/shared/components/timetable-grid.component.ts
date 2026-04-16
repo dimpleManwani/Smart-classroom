@@ -1,7 +1,7 @@
 // src/app/shared/components/timetable-grid.component.ts
 import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { DataService, DAYS, PERIODS, PERIOD_TIMES, SUBJECTS, TT_COLORS } from '../services/data.service';
+import { DataService, DAYS, PERIODS, PERIOD_TIMES, TT_COLORS } from '../services/data.service';
 
 @Component({
   selector: 'app-timetable-grid',
@@ -53,11 +53,13 @@ export class TimetableGridComponent {
   }
 
   getCellBg(subject: string) {
-    const i = SUBJECTS.indexOf(subject) % TT_COLORS.length;
+    const subjects = this.data.subjects();
+    const i = Math.max(subjects.indexOf(subject), 0) % TT_COLORS.length;
     return TT_COLORS[i] + '20';
   }
   getCellBorder(subject: string) {
-    const i = SUBJECTS.indexOf(subject) % TT_COLORS.length;
+    const subjects = this.data.subjects();
+    const i = Math.max(subjects.indexOf(subject), 0) % TT_COLORS.length;
     return TT_COLORS[i] + '60';
   }
   getTeacherName(id: string) {

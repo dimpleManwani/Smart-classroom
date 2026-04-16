@@ -3,7 +3,7 @@ import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../shared/services/auth.service';
-import { DataService, CLASSES, today } from '../shared/services/data.service';
+import { DataService, today } from '../shared/services/data.service';
 
 @Component({
   selector: 'app-teacher-rooms',
@@ -28,6 +28,8 @@ import { DataService, CLASSES, today } from '../shared/services/data.service';
 
     <div class="card">
       <div class="card-title">My Room Requests</div>
+      <div class="alert alert-success" *ngIf="message()">{{message()}}</div>
+      <div class="alert alert-danger" *ngIf="error()">{{error()}}</div>
       <div class="alert alert-info" *ngIf="myAllocations().length === 0">No room requests yet.</div>
       <div class="table-wrap" *ngIf="myAllocations().length > 0">
         <table>
@@ -52,13 +54,13 @@ import { DataService, CLASSES, today } from '../shared/services/data.service';
           <select [(ngModel)]="nr.roomId"><option *ngFor="let r of data.rooms()" [value]="r.id">#{{r.number}} ({{r.type}})</option></select>
         </div>
         <div class="form-row">
-          <div class="form-group"><label>Class</label><select [(ngModel)]="nr.class"><option *ngFor="let c of classes" [value]="c">{{c}}</option></select></div>
-          <div class="form-group"><label>Section</label><select [(ngModel)]="nr.section"><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></div>
+          <div class="form-group"><label>Class</label><select [(ngModel)]="nr.class"><option *ngFor="let c of data.classes()" [value]="c">{{c}}</option></select></div>
+          <div class="form-group"><label>Section</label><select [(ngModel)]="nr.section"><option *ngFor="let section of data.sectionsForClass(nr.class)" [value]="section">{{section}}</option></select></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label>Date</label><input type="date" [(ngModel)]="nr.date" /></div>
           <div class="form-group"><label>Purpose</label>
-            <select [(ngModel)]="nr.purpose"><option *ngFor="let p of purposes" [value]="p">{{p}}</option></select>
+            <select [(ngModel)]="nr.purpose"><option *ngFor="let p of data.roomPurposes()" [value]="p">{{p}}</option></select>
           </div>
         </div>
         <div class="form-row">
@@ -75,8 +77,8 @@ import { DataService, CLASSES, today } from '../shared/services/data.service';
 })
 export class TeacherRoomsComponent {
   showModal = signal(false);
-  classes = CLASSES;
-  purposes = ['Lecture','Lab Session','Exam','Meeting','Event'];
+  message = signal('');
+  error = signal('');
   nr: any = { roomId:'', teacherId:'', class:'MCA', section:'A', date: today(), startTime:'09:00', endTime:'10:00', purpose:'Lecture', approved:false };
 
   constructor(public auth: AuthService, public data: DataService) {}
@@ -85,13 +87,22 @@ export class TeacherRoomsComponent {
   myAllocations() { return this.data.roomAllocations().filter(ra => ra.teacherId === this.uid()); }
 
   openRequest(presetRoomId = '') {
-    this.nr = { roomId: presetRoomId || this.data.rooms()[0]?.id || '', teacherId: this.uid(), class:'MCA', section:'A', date: today(), startTime:'09:00', endTime:'10:00', purpose:'Lecture', approved:false };
+    const defaultClass = this.data.classes()[0] || '';
+    const defaultSection = this.data.sectionsForClass(defaultClass)[0] || 'A';
+    this.nr = { roomId: presetRoomId || this.data.rooms()[0]?.id || '', teacherId: this.uid(), class: defaultClass, section: defaultSection, date: today(), startTime:'09:00', endTime:'10:00', purpose: this.data.roomPurposes()[0] || 'Lecture', approved:false };
+    this.error.set('');
     this.showModal.set(true);
   }
 
   sendRequest() {
+    this.message.set('');
+    this.error.set('');
+    if (!this.nr.roomId || !this.nr.date || !this.nr.startTime || !this.nr.endTime) {
+      this.error.set('Please complete room, date, and time details before sending the request.');
+      return;
+    }
     this.data.addRoomAllocation({ ...this.nr });
     this.showModal.set(false);
-    alert('Room request submitted. Awaiting HOD approval.');
+    this.message.set('Room request submitted successfully. It is now waiting for HOD approval.');
   }
 }

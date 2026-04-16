@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DataService } from '../shared/services/data.service';
 
 @Component({
   selector: 'app-admin-roles',
@@ -13,7 +14,7 @@ import { CommonModule } from '@angular/common';
       </div>
     </div>
     <div class="grid-2">
-      <div class="card" *ngFor="let role of roles">
+      <div class="card" *ngFor="let role of roles()">
         <div class="card-title">{{role.name}}</div>
         <div class="feature-list">
           <div class="feature-row" *ngFor="let access of role.access">
@@ -30,11 +31,6 @@ import { CommonModule } from '@angular/common';
   `]
 })
 export class RolesComponent {
-  roles = [
-    { name: 'Admin', access: ['User management', 'Role control', 'Audit logs', 'Backup & restore'] },
-    { name: 'HOD', access: ['Approvals', 'Timetable', 'Payroll approvals', 'Reports'] },
-    { name: 'Teacher', access: ['Attendance', 'Assignments', 'Rooms', 'Lesson planner'] },
-    { name: 'Student', access: ['Attendance', 'Fees', 'Assignments', 'Complaints'] },
-    { name: 'Parent', access: ['Child attendance', 'Fees', 'Results', 'Progress reports'] },
-  ];
+  constructor(public data: DataService) {}
+  roles() { return this.data.roleAccess(); }
 }

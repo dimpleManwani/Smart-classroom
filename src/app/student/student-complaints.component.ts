@@ -24,6 +24,7 @@ import { DataService } from '../shared/services/data.service';
         <div class="form-group"><label>Description</label><textarea [(ngModel)]="form.description"></textarea></div>
         <div class="form-group"><label>Priority</label><select [(ngModel)]="form.priority"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
         <button class="btn btn-primary" (click)="submit()">Submit Ticket</button>
+        <div class="alert alert-success mt-16" *ngIf="message()">{{message()}}</div>
       </div>
       <div class="card">
         <div class="card-title">My Tickets</div>
@@ -47,6 +48,9 @@ import { DataService } from '../shared/services/data.service';
     .feature-row { display:flex; justify-content:space-between; gap:12px; padding:12px; border:1px solid var(--border); border-radius:16px; background:rgba(255,255,255,.03); }
     .feature-title { font-size:13px; font-weight:600; color:var(--text); }
     .feature-meta { margin-top:4px; font-size:12px; color:var(--text2); }
+    @media (max-width: 720px) {
+      .feature-row { flex-direction:column; align-items:flex-start; }
+    }
   `]
 })
 export class StudentComplaintsComponent {
@@ -59,5 +63,6 @@ export class StudentComplaintsComponent {
     if (!user || !this.form.title || !this.form.description) return;
     this.data.addComplaint({ raisedById: user.id, raisedByName: user.name, ...this.form });
     this.form = { category: 'Library', title: '', description: '', priority: 'medium' };
+    this.message.set('Complaint submitted successfully. You can track it in your ticket list.');
   }
 }

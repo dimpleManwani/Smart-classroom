@@ -2,7 +2,7 @@
 import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { DataService, CLASSES, DAYS, PERIODS, PERIOD_TIMES, SUBJECTS } from '../shared/services/data.service';
+import { DataService, DAYS, PERIODS, PERIOD_TIMES } from '../shared/services/data.service';
 import { TimetableGridComponent } from '../shared/components/timetable-grid.component';
 import { TimetableIntelligenceService } from '../shared/services/timetable-intelligence.service';
 import { TimetableConflict, TimetableSuggestion } from '../shared/models/models';
@@ -22,10 +22,10 @@ import { TimetableConflict, TimetableSuggestion } from '../shared/models/models'
 
     <div class="flex gap-8 mb-16">
       <select style="width:150px" [(ngModel)]="cls">
-        <option *ngFor="let c of classes" [value]="c">{{c}}</option>
+        <option *ngFor="let c of data.classes()" [value]="c">{{c}}</option>
       </select>
       <select style="width:120px" [(ngModel)]="sec">
-        <option value="A">Section A</option><option value="B">Section B</option><option value="C">Section C</option>
+        <option *ngFor="let section of data.sectionsForClass(cls)" [value]="section">Section {{section}}</option>
       </select>
     </div>
 
@@ -121,8 +121,8 @@ import { TimetableConflict, TimetableSuggestion } from '../shared/models/models'
       <div class="modal" (click)="$event.stopPropagation()">
         <div class="modal-header"><div class="modal-title">+ Add Timetable Entry</div><button class="modal-close" (click)="showAdd.set(false)">✕</button></div>
         <div class="form-row">
-          <div class="form-group"><label>Class</label><select [(ngModel)]="ne.class"><option *ngFor="let c of classes" [value]="c">{{c}}</option></select></div>
-          <div class="form-group"><label>Section</label><select [(ngModel)]="ne.section"><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></div>
+          <div class="form-group"><label>Class</label><select [(ngModel)]="ne.class"><option *ngFor="let c of data.classes()" [value]="c">{{c}}</option></select></div>
+          <div class="form-group"><label>Section</label><select [(ngModel)]="ne.section"><option *ngFor="let section of data.sectionsForClass(ne.class)" [value]="section">{{section}}</option></select></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label>Day</label><select [(ngModel)]="ne.day"><option *ngFor="let d of days" [value]="d">{{d}}</option></select></div>
@@ -132,7 +132,7 @@ import { TimetableConflict, TimetableSuggestion } from '../shared/models/models'
             </select>
           </div>
         </div>
-        <div class="form-group"><label>Subject</label><select [(ngModel)]="ne.subject"><option *ngFor="let s of subjectList" [value]="s">{{s}}</option></select></div>
+        <div class="form-group"><label>Subject</label><select [(ngModel)]="ne.subject"><option *ngFor="let s of data.subjects()" [value]="s">{{s}}</option></select></div>
         <div class="form-row">
           <div class="form-group"><label>Teacher</label>
             <select [(ngModel)]="ne.teacherId"><option *ngFor="let t of data.approvedTeachers()" [value]="t.id">{{t.name}}</option></select>
@@ -192,12 +192,20 @@ import { TimetableConflict, TimetableSuggestion } from '../shared/models/models'
   `]
 })
 export class TimetableComponent {
-  cls = 'MCA'; sec = 'A';
-  classes = CLASSES; days = DAYS; periods = PERIODS; periodTimes = PERIOD_TIMES; subjectList = SUBJECTS;
+  cls = '';
+  sec = 'A';
+  days = DAYS;
+  periods = PERIODS;
+  periodTimes = PERIOD_TIMES;
   showAdd = signal(false);
-  ne: any = { class:'MCA', section:'A', day:'Monday', period:1, time:'9:00-10:00', subject:'Data Structures', teacherId:'', roomId:'', approved:false };
+  ne: any = { class:'', section:'A', day:'Monday', period:1, time:'9:00-10:00', subject:'', teacherId:'', roomId:'', approved:false };
 
   constructor(public data: DataService, private intelligence: TimetableIntelligenceService) {
+    this.cls = data.classes()[0] || '';
+    this.sec = data.sectionsForClass(this.cls)[0] || 'A';
+    this.ne.class = this.cls;
+    this.ne.section = this.sec;
+    this.ne.subject = data.subjects()[0] || '';
     this.ne.teacherId = data.approvedTeachers()[0]?.id || '';
     this.ne.roomId = data.rooms()[0]?.id || '';
   }

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { DataService } from '../shared/services/data.service';
@@ -7,6 +7,7 @@ import { DataService } from '../shared/services/data.service';
   selector: 'app-campus-operations',
   standalone: true,
   imports: [CommonModule, RouterModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-header">
       <div>
@@ -133,17 +134,11 @@ export class CampusOperationsComponent {
     },
   ];
 
-  openComplaints() {
-    return this.data.complaints().filter(item => item.status !== 'resolved').length;
-  }
-
-  serviceDues() {
+  openComplaints = computed(() => this.data.complaints().filter(item => item.status !== 'resolved').length);
+  serviceDues = computed(() => {
     const hostelDue = this.data.hostelRecords().reduce((sum, item) => sum + item.feeDue, 0);
     const transportDue = this.data.transportRecords().reduce((sum, item) => sum + item.feeDue, 0);
     return hostelDue + transportDue;
-  }
-
-  upcomingEvents() {
-    return this.data.events().length;
-  }
+  });
+  upcomingEvents = computed(() => this.data.events().length);
 }

@@ -1,5 +1,5 @@
 // src/app/teacher/teacher-dashboard.component.ts
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { AuthService } from '../shared/services/auth.service';
@@ -9,6 +9,7 @@ import { DataService, today } from '../shared/services/data.service';
   selector: 'app-teacher-dashboard',
   standalone: true,
   imports: [CommonModule, RouterModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-header">
       <div>
@@ -71,15 +72,18 @@ import { DataService, today } from '../shared/services/data.service';
 })
 export class TeacherDashboardComponent {
   constructor(public auth: AuthService, public data: DataService) {}
-  uid()          { return this.auth.currentUser()?.id || ''; }
-  firstName()    { return this.auth.currentUser()?.name.split(' ')[0] || ''; }
-  teacherData()  { return this.data.getTeacher(this.uid()); }
-  myStudents()   { return this.data.approvedStudents().filter(s => s.teacherId === this.uid()); }
-  myClasses()    { return this.data.timetable().filter(tt => tt.teacherId === this.uid() && tt.approved); }
+  uid = computed(() => this.auth.currentUser()?.id || '');
+  firstName = computed(() => this.auth.currentUser()?.name.split(' ')[0] || '');
+  teacherData = computed(() => this.data.getTeacher(this.uid()));
+  myStudents = computed(() => this.data.approvedStudents().filter(s => s.teacherId === this.uid()));
+  myClasses = computed(() => this.data.timetable().filter(tt => tt.teacherId === this.uid() && tt.approved));
   todayDay()     { return new Date().toLocaleDateString('en-US', { weekday:'long' }); }
-  todayClasses() { return this.myClasses().filter(tt => tt.day === this.todayDay()); }
-  todayPeriods() { return this.data.getTodayPeriods(this.uid()); }
-  todayEarning() { const t = this.teacherData(); return t ? Math.round(t.salary / 8 * this.todayPeriods()) : 0; }
-  salaryPct()    { return Math.min(this.todayPeriods() / 8 * 100, 100); }
+  todayClasses = computed(() => this.myClasses().filter(tt => tt.day === this.todayDay()));
+  todayPeriods = computed(() => this.data.getTodayPeriods(this.uid()));
+  todayEarning = computed(() => {
+    const t = this.teacherData();
+    return t ? Math.round(t.salary / 8 * this.todayPeriods()) : 0;
+  });
+  salaryPct = computed(() => Math.min(this.todayPeriods() / 8 * 100, 100));
   getRoomNum(id: string) { const r = this.data.getRoom(id); return r ? '#' + r.number : '?'; }
 }

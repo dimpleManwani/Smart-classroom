@@ -144,6 +144,28 @@ const defaultDb = {
     { id: 'ra2', roomId: 'r3', teacherId: 't2', class: 'MCA', section: 'B', date: '2024-01-15', startTime: '11:00', endTime: '13:00', purpose: 'Lab Session', approved: true },
     { id: 'ra3', roomId: 'r2', teacherId: 't3', class: 'BCA', section: 'A', date: '2024-01-16', startTime: '09:00', endTime: '10:00', purpose: 'Lecture', approved: false }
   ],
+  accounts: [
+    { id: 'acc-admin', role: 'admin', loginId: 'admin@campus.com', password: 'admin123', name: 'Campus Admin', email: 'admin@campus.com', empId: 'ADM001', active: true },
+    { id: 'acc-hod', role: 'hod', loginId: 'hod@gmail.com', password: '1234', name: 'Dr. Rajesh Sharma', email: 'hod@gmail.com', empId: 'HOD001', active: true },
+    { id: 'acc-t1', role: 'teacher', loginId: 'anjali@school.com', password: 'teacher123', name: 'Prof. Anjali Mehta', email: 'anjali@school.com', empId: 'EMP101', linkedTeacherId: 't1', active: true },
+    { id: 'acc-s1', role: 'student', loginId: 'MCA2024001', password: 'MCA2024001', name: 'Aakash Gupta', email: 'MCA2024001', rollNo: 'MCA2024001', linkedStudentId: 's1', class: 'MCA', section: 'A', active: true },
+    { id: 'acc-parent', role: 'parent', loginId: 'parent@campus.com', password: 'parent123', name: 'Neha Gupta', email: 'parent@campus.com', childId: 's1', active: true }
+  ],
+  roleAccess: [
+    { key: 'admin', name: 'Admin', icon: '🧭', access: ['User management', 'Role control', 'Audit logs', 'Backup & restore'] },
+    { key: 'hod', name: 'HOD', icon: '👔', access: ['Approvals', 'Timetable', 'Payroll approvals', 'Reports'] },
+    { key: 'teacher', name: 'Teacher', icon: '👨‍🏫', access: ['Attendance', 'Assignments', 'Rooms', 'Lesson planner'] },
+    { key: 'student', name: 'Student', icon: '👨‍🎓', access: ['Attendance', 'Fees', 'Assignments', 'Complaints'] },
+    { key: 'parent', name: 'Parent', icon: '👨‍👩‍👧', access: ['Child attendance', 'Fees', 'Results', 'Progress reports'] }
+  ],
+  catalog: {
+    classes: ['MCA', 'BCA', 'BSc CS', 'MCA (Lateral)', 'MSc CS'],
+    sessions: ['2023-24', '2024-25', '2025-26'],
+    subjects: ['Data Structures', 'Algorithms', 'Database Management', 'Operating Systems', 'Networks', 'Web Technology', 'Software Engineering', 'Computer Graphics', 'AI/ML', 'Cloud Computing'],
+    roomPurposes: ['Lecture', 'Lab Session', 'Exam', 'Meeting', 'Event'],
+    roomTypes: ['Classroom', 'Lab', 'Seminar Hall', 'Staff Room', 'Conference Room'],
+    announcementAudiences: ['all', 'teachers', 'students', 'MCA-A', 'MCA-B', 'BCA-A', 'BCA-B']
+  },
   permissions: {
     teacher: { viewStudents: true, takeAttendance: true, viewAttendance: true, makeAnnouncements: true, viewTimetable: true, requestRoom: true, markSalary: true },
     student: { viewTimetable: true, viewAttendance: true, viewAnnouncements: true }

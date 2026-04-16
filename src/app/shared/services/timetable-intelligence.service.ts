@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { TimetableConflict, TimetableEntry, TimetableSuggestion } from '../models/models';
-import { CLASSES, DAYS, DataService, PERIODS, PERIOD_TIMES } from './data.service';
+import { DAYS, DataService, PERIODS, PERIOD_TIMES } from './data.service';
 
 @Injectable({ providedIn: 'root' })
 export class TimetableIntelligenceService {
@@ -26,11 +26,15 @@ export class TimetableIntelligenceService {
       }
     }
 
-    for (const cls of CLASSES) {
-      const key = `${cls}::A`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        sections.push({ class: cls, section: 'A' });
+    for (const cls of this.data.classes()) {
+      const availableSections = this.data.sectionsForClass(cls);
+      const sectionsToAdd = availableSections.length > 0 ? availableSections : ['A'];
+      for (const section of sectionsToAdd) {
+        const key = `${cls}::${section}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          sections.push({ class: cls, section });
+        }
       }
     }
 

@@ -1,9 +1,9 @@
 // src/app/hod/hod-dashboard.component.ts
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { DataService, CLASSES, SESSIONS, SUBJECTS, initials, avatarColor, today, nowStr } from '../shared/services/data.service';
+import { DataService, initials, avatarColor, today, nowStr } from '../shared/services/data.service';
 import { AuthService } from '../shared/services/auth.service';
 import { AcademicAnalyticsService } from '../shared/services/academic-analytics.service';
 
@@ -11,6 +11,7 @@ import { AcademicAnalyticsService } from '../shared/services/academic-analytics.
   selector: 'app-hod-dashboard',
   standalone: true,
   imports: [CommonModule, RouterModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="hero-panel mb-24">
       <div class="hero-copy">
@@ -104,7 +105,7 @@ import { AcademicAnalyticsService } from '../shared/services/academic-analytics.
       <!-- Class Distribution -->
       <div class="card">
         <div class="card-title">📊 Class Distribution</div>
-        <div *ngFor="let cls of classList" style="margin-bottom:12px">
+        <div *ngFor="let cls of data.classes()" style="margin-bottom:12px">
           <div class="flex flex-center justify-between mb-4">
             <span style="font-size:13px">{{cls}}</span>
             <span class="text-sm text-muted">{{countClass(cls)}} students</span>
@@ -212,13 +213,13 @@ import { AcademicAnalyticsService } from '../shared/services/academic-analytics.
         </div>
         <div class="form-row-3">
           <div class="form-group"><label>Class</label>
-            <select [(ngModel)]="ns.class"><option *ngFor="let c of classes" [value]="c">{{c}}</option></select>
+            <select [(ngModel)]="ns.class"><option *ngFor="let c of data.classes()" [value]="c">{{c}}</option></select>
           </div>
           <div class="form-group"><label>Section</label>
-            <select [(ngModel)]="ns.section"><option value="A">A</option><option value="B">B</option><option value="C">C</option></select>
+            <select [(ngModel)]="ns.section"><option *ngFor="let section of data.sectionsForClass(ns.class)" [value]="section">{{section}}</option></select>
           </div>
           <div class="form-group"><label>Session</label>
-            <select [(ngModel)]="ns.session"><option *ngFor="let s of sessions" [value]="s">{{s}}</option></select>
+            <select [(ngModel)]="ns.session"><option *ngFor="let s of data.sessions()" [value]="s">{{s}}</option></select>
           </div>
         </div>
         <div class="form-row">
@@ -262,7 +263,7 @@ import { AcademicAnalyticsService } from '../shared/services/academic-analytics.
         </div>
         <div class="form-group"><label>Subjects (Ctrl+click to multi-select)</label>
           <select multiple style="height:100px" (change)="onSubjectSelect($event)">
-            <option *ngFor="let s of subjectList" [value]="s">{{s}}</option>
+            <option *ngFor="let s of data.subjects()" [value]="s">{{s}}</option>
           </select>
         </div>
         <div class="modal-footer">
@@ -284,7 +285,7 @@ import { AcademicAnalyticsService } from '../shared/services/academic-analytics.
         <div class="form-row">
           <div class="form-group"><label>Target Audience</label>
             <select [(ngModel)]="na.to">
-              <option *ngFor="let t of annTargets" [value]="t">{{t}}</option>
+              <option *ngFor="let t of data.announcementTargets('hod')" [value]="t">{{t}}</option>
             </select>
           </div>
           <div class="form-group"><label>Pin Announcement</label>
@@ -414,31 +415,39 @@ import { AcademicAnalyticsService } from '../shared/services/academic-analytics.
 export class HodDashboardComponent {
   initials = initials;
   avatarColor = avatarColor;
-  classList = ['MCA', 'BCA', 'BSc CS'];
-  classes = CLASSES;
-  sessions = SESSIONS;
-  subjectList = SUBJECTS;
-  annTargets = ['all', 'teachers', 'students', 'MCA-A', 'MCA-B', 'BCA-A'];
   dateStr = new Date().toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
 
   showStudentModal = signal(false);
   showTeacherModal = signal(false);
   showAnnModal     = signal(false);
 
-  ns: any = { rollNo:'', name:'', class:'MCA', section:'A', session:'2024-25', teacherId:'', phone:'', status:'approved' };
+  ns: any = { rollNo:'', name:'', class:'', section:'A', session:'', teacherId:'', phone:'', status:'approved' };
   nt: any = { name:'', empId:'', email:'', phone:'', dept:'Computer Science', type:'full', salary:3200, subjects:[], status:'approved' };
   na: any = { title:'', body:'', to:'all', pinned:false };
 
   constructor(public data: DataService, public auth: AuthService, private analytics: AcademicAnalyticsService) {}
 
-  countClass(cls: string) { return this.data.approvedStudents().filter(s => s.class === cls).length; }
+  approvedStudents = computed(() => this.data.approvedStudents());
+  studentCountByClass = computed(() =>
+    this.data.classes().reduce((acc, cls) => ({ ...acc, [cls]: this.approvedStudents().filter(s => s.class === cls).length }), {} as Record<string, number>)
+  );
+  kpis = computed(() => this.analytics.getHodKpis());
+  alerts = computed(() => this.analytics.getDepartmentAlerts());
+  atRiskStudents = computed(() => this.analytics.getAtRiskStudents());
+  teacherInsights = computed(() => this.analytics.getTeacherInsights());
+
+  countClass(cls: string) { return this.studentCountByClass()[cls] || 0; }
   classPercent(cls: string) {
-    const total = this.data.approvedStudents().length;
+    const total = this.approvedStudents().length;
     return total > 0 ? Math.round(this.countClass(cls) / total * 100) : 0;
   }
   roleColor(role: string) { return role==='hod' ? 'var(--highlight)' : role==='teacher' ? 'var(--info)' : 'var(--success)'; }
 
-  showAddStudent()    { this.ns = { rollNo:'', name:'', class:'MCA', section:'A', session:'2024-25', teacherId:'', phone:'', status:'approved' }; this.showStudentModal.set(true); }
+  showAddStudent()    {
+    const defaultClass = this.data.classes()[0] || '';
+    this.ns = { rollNo:'', name:'', class: defaultClass, section: this.data.sectionsForClass(defaultClass)[0] || 'A', session: this.data.sessions()[0] || '', teacherId:'', phone:'', status:'approved' };
+    this.showStudentModal.set(true);
+  }
   showAddTeacher()    { this.nt = { name:'', empId:'', email:'', phone:'', dept:'Computer Science', type:'full', salary:3200, subjects:[], status:'approved' }; this.showTeacherModal.set(true); }
   showAddAnnouncement(){ this.na = { title:'', body:'', to:'all', pinned:false }; this.showAnnModal.set(true); }
   closeModals()       { this.showStudentModal.set(false); this.showTeacherModal.set(false); this.showAnnModal.set(false); }
@@ -464,8 +473,4 @@ export class HodDashboardComponent {
     this.data.addAnnouncement({ ...this.na, from: u.id, fromName: u.name, role: u.role, date: nowStr() });
     this.closeModals();
   }
-  kpis() { return this.analytics.getHodKpis(); }
-  alerts() { return this.analytics.getDepartmentAlerts(); }
-  atRiskStudents() { return this.analytics.getAtRiskStudents(); }
-  teacherInsights() { return this.analytics.getTeacherInsights(); }
 }

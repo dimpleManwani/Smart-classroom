@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../shared/services/auth.service';
@@ -8,6 +8,7 @@ import { DataService } from '../shared/services/data.service';
   selector: 'app-student-fees',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-header">
       <div>
@@ -103,11 +104,11 @@ export class StudentFeesComponent {
 
   constructor(public auth: AuthService, public data: DataService) {}
 
-  fees() { return this.data.fees().filter(item => item.studentId === this.auth.currentUser()?.id); }
+  fees = computed(() => this.data.fees().filter(item => item.studentId === this.auth.currentUser()?.id));
   filteredFees() { return this.fees().filter(item => this.statusFilter === 'all' || item.status === this.statusFilter); }
-  summary() { return this.data.getFeeSummary(this.auth.currentUser()?.id || ''); }
-  scholarship() { return this.fees().reduce((sum, item) => sum + (item.scholarshipAmount || 0), 0); }
-  payableFee() { return this.fees().find(item => item.dueAmount > 0) || null; }
+  summary = computed(() => this.data.getFeeSummary(this.auth.currentUser()?.id || ''));
+  scholarship = computed(() => this.fees().reduce((sum, item) => sum + (item.scholarshipAmount || 0), 0));
+  payableFee = computed(() => this.fees().find(item => item.dueAmount > 0) || null);
   completionLabel() {
     const total = this.summary().total || 1;
     return `${Math.round((this.summary().paid / total) * 100)}% completed`;

@@ -1,19 +1,21 @@
 // src/app/auth/login.component.ts
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../shared/services/auth.service';
+import { DataService } from '../shared/services/data.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="login-page">
       <div class="login-shell">
         <section class="login-showcase">
-          <div class="showcase-badge">Academic Command Center</div>
-          <h1>Premium campus operations for scheduling, analytics, and approvals.</h1>
+          <div class="showcase-badge">Campus Operations Suite</div>
+          <h1>Smarter Campus. Smoother Days.</h1>
           <p class="showcase-copy">
             Manage attendance, faculty workload, alerts, announcements, and timetable intelligence from one polished workspace.
           </p>
@@ -37,18 +39,18 @@ import { AuthService } from '../shared/services/auth.service';
           <div class="login-brand">
             <div class="login-icon">🎓</div>
             <div class="login-title">Smart Classroom</div>
-            <div class="login-sub">Timetable Scheduler Pro</div>
+            <div class="login-sub">Secure campus workspace</div>
           </div>
 
           <div class="role-chip-row">
-            <span class="chip active-chip">Live Demo</span>
-            <span class="chip">Multi-role access</span>
+            <span class="chip active-chip">Institution Access</span>
+            <span class="chip">Role-based workspace</span>
           </div>
 
           <div class="form-group">
             <label>Select Role</label>
             <div class="role-selector">
-              <button type="button" *ngFor="let r of roles" class="role-btn" [class.active]="role === r.key" (click)="selectRole(r.key)">
+              <button type="button" *ngFor="let r of roles()" class="role-btn" [class.active]="role === r.key" (click)="selectRole(r.key)">
                 <span>{{r.icon}}</span>
                 <span>{{r.label}}</span>
               </button>
@@ -68,15 +70,6 @@ import { AuthService } from '../shared/services/auth.service';
           <div class="alert alert-danger" *ngIf="error()">{{error()}}</div>
 
           <button class="btn btn-primary btn-lg w-full" (click)="doLogin()">Enter Workspace</button>
-
-          <div class="demo-box">
-            <strong>Demo Credentials</strong>
-            <div>Admin: admin&#64;campus.com / admin123</div>
-            <div>HOD: hod&#64;gmail.com / 1234</div>
-            <div>Teacher: anjali&#64;school.com / teacher123</div>
-            <div>Student: MCA2024001 / MCA2024001</div>
-            <div>Parent: parent&#64;campus.com / parent123</div>
-          </div>
         </div>
       </div>
     </div>
@@ -87,21 +80,27 @@ import { AuthService } from '../shared/services/auth.service';
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 32px;
+      padding: 22px;
+      overflow-x: hidden;
     }
     .login-shell {
-      width: min(1120px, 100%);
+      width: min(940px, 100%);
+      max-width: 100%;
       display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
+      grid-template-columns: 1fr minmax(360px, 420px);
       border: 1px solid var(--border2);
-      border-radius: 32px;
+      border-radius: 28px;
       overflow: hidden;
       background: linear-gradient(180deg, rgba(8, 20, 36, 0.96) 0%, rgba(9, 18, 35, 0.9) 100%);
-      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.36);
       backdrop-filter: blur(18px);
     }
+    .login-showcase,
+    .login-card {
+      min-width: 0;
+    }
     .login-showcase {
-      padding: 56px;
+      padding: 38px 36px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -122,86 +121,98 @@ import { AuthService } from '../shared/services/auth.service';
       text-transform: uppercase;
     }
     h1 {
-      margin-top: 28px;
-      font-size: clamp(34px, 4vw, 56px);
-      line-height: 1.02;
+      margin-top: 20px;
+      font-size: clamp(28px, 3vw, 42px);
+      line-height: 1.04;
       letter-spacing: -0.05em;
       color: var(--text);
-      max-width: 9ch;
+      max-width: 10ch;
     }
     .showcase-copy {
-      margin-top: 18px;
+      margin-top: 12px;
       color: var(--text2);
-      font-size: 15px;
-      line-height: 1.7;
-      max-width: 42ch;
+      font-size: 14px;
+      line-height: 1.6;
+      max-width: 36ch;
     }
     .showcase-grid {
-      margin-top: 40px;
+      margin-top: 26px;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
+      gap: 10px;
     }
     .showcase-card {
-      padding: 18px;
-      border-radius: 22px;
+      padding: 14px;
+      border-radius: 18px;
       border: 1px solid rgba(255,255,255,.1);
       background: rgba(255,255,255,.05);
       backdrop-filter: blur(10px);
     }
     .showcase-card span {
       display: block;
-      font-size: 24px;
+      font-size: 20px;
       font-weight: 800;
       color: var(--text);
     }
     .showcase-card small {
       display: block;
-      margin-top: 8px;
+      margin-top: 6px;
       color: var(--text2);
-      font-size: 12px;
-      line-height: 1.5;
+      font-size: 11px;
+      line-height: 1.45;
     }
     .login-card {
-      padding: 44px;
+      padding: 30px 28px;
       display: flex;
       flex-direction: column;
       justify-content: center;
       background: rgba(8, 18, 34, 0.78);
     }
-    .login-brand { margin-bottom: 28px; }
+    .login-brand { margin-bottom: 18px; }
     .login-icon  {
-      width: 72px;
-      height: 72px;
+      width: 58px;
+      height: 58px;
       background: var(--gradient-main);
-      border-radius: 22px;
+      border-radius: 18px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 32px;
-      margin-bottom: 14px;
-      box-shadow: 0 18px 34px rgba(255, 107, 87, .22);
+      font-size: 26px;
+      margin-bottom: 10px;
+      box-shadow: 0 14px 24px rgba(255, 107, 87, .18);
     }
-    .login-title { font-size: 28px; font-weight: 800; color: var(--text); letter-spacing: -0.04em; }
-    .login-sub   { font-size: 13px; color: var(--text2); margin-top: 6px; }
-    .role-chip-row { display: flex; gap: 8px; margin-bottom: 18px; }
+    .login-title { font-size: 24px; font-weight: 800; color: var(--text); letter-spacing: -0.04em; }
+    .login-sub   { font-size: 12px; color: var(--text2); margin-top: 4px; }
+    .role-chip-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    .form-group label {
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      min-height: 44px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+    }
     .active-chip { background: rgba(87, 199, 255, .12); border-color: rgba(87,199,255,.24); color: var(--info); }
-    .role-selector { display: flex; gap: 10px; margin-top: 8px; }
+    .role-selector { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
     .role-btn {
-      flex: 1;
-      padding: 14px 10px;
-      border-radius: 18px;
+      padding: 11px 8px;
+      border-radius: 16px;
       border: 1px solid var(--border);
       background: rgba(255,255,255,.04);
       color: var(--text2);
       cursor: pointer;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       transition: all .2s;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
+      min-height: 62px;
     }
     .role-btn.active {
       border-color: rgba(255,107,87,.32);
@@ -209,48 +220,169 @@ import { AuthService } from '../shared/services/auth.service';
       color: #fff;
       transform: translateY(-1px);
     }
-    .demo-box {
-      margin-top: 22px;
-      padding: 16px;
-      background: rgba(255,255,255,.04);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      font-size: 12px;
-      color: var(--text2);
-      strong { display: block; color: var(--text); margin-bottom: 6px; }
-      div { margin-top: 6px; font-family: 'Courier New', monospace; }
-    }
     @media (max-width: 900px) {
       .login-shell { grid-template-columns: 1fr; }
-      .login-showcase { padding: 32px; }
-      .login-card { padding: 32px; }
+      .login-showcase { padding: 28px; }
+      .login-card { padding: 28px; }
       .showcase-grid { grid-template-columns: 1fr; }
+      .role-selector { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .login-page {
+        align-items: flex-start;
+        padding: 14px;
+      }
+      .login-shell {
+        width: 100%;
+        border-radius: 22px;
+      }
+      .login-showcase {
+        padding: 20px 18px;
+      }
+      h1 {
+        margin-top: 12px;
+        font-size: 26px;
+        max-width: none;
+      }
+      .showcase-copy {
+        font-size: 13px;
+        max-width: none;
+      }
+      .login-card {
+        padding: 20px 18px;
+      }
+      .login-brand {
+        margin-bottom: 14px;
+      }
+      .login-icon {
+        width: 52px;
+        height: 52px;
+        font-size: 24px;
+        border-radius: 18px;
+      }
+      .login-title {
+        font-size: 22px;
+      }
+      .role-chip-row {
+        flex-wrap: wrap;
+      }
+      .role-selector {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .role-btn {
+        min-height: 58px;
+        padding: 10px 8px;
+        font-size: 11px;
+      }
+      .role-btn span:last-child {
+        overflow-wrap: anywhere;
+      }
+      .btn-lg {
+        min-height: 48px;
+        padding-block: 12px;
+      }
+    }
+    @media (max-width: 420px) {
+      .login-page {
+        padding: 10px;
+      }
+      .login-shell {
+        border-radius: 18px;
+      }
+      .login-showcase {
+        padding: 16px 14px;
+      }
+      .login-card {
+        padding: 16px 14px;
+      }
+      .login-brand {
+        margin-bottom: 12px;
+      }
+      .role-selector {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .role-chip-row {
+        gap: 6px;
+      }
+      .chip {
+        font-size: 10px;
+        padding: 4px 8px;
+      }
+      .showcase-card {
+        padding: 10px;
+      }
+      .showcase-card span {
+        font-size: 16px;
+      }
+      h1 {
+        font-size: 22px;
+      }
+      .login-title {
+        font-size: 20px;
+      }
+      .login-sub {
+        font-size: 11px;
+      }
+      .form-group {
+        margin-bottom: 12px;
+      }
+      .form-group label {
+        font-size: 11px;
+      }
+      .form-group input,
+      .form-group select,
+      .form-group textarea {
+        min-height: 40px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        font-size: 12px;
+      }
+      .role-btn {
+        min-height: 52px;
+        padding: 8px 6px;
+        border-radius: 14px;
+      }
+      .btn-lg {
+        min-height: 44px;
+        font-size: 14px;
+      }
+    }
+    @media (max-width: 360px) {
+      .login-showcase {
+        display: none;
+      }
+      .login-card {
+        padding: 18px 12px;
+      }
+      .role-selector {
+        grid-template-columns: 1fr;
+      }
+      .role-btn {
+        min-height: 58px;
+        flex-direction: row;
+        justify-content: center;
+      }
     }
   `]
 })
 export class LoginComponent {
   role = 'hod';
-  email = 'hod@gmail.com';
-  pass  = '1234';
+  email = '';
+  pass  = '';
   error = signal('');
+  constructor(private auth: AuthService, public data: DataService) {
+  }
 
-  roles = [
-    { key: 'admin',   icon: '🧭', label: 'Admin' },
-    { key: 'hod',     icon: '👔', label: 'HOD' },
-    { key: 'teacher', icon: '👨‍🏫', label: 'Teacher' },
-    { key: 'student', icon: '👨‍🎓', label: 'Student' },
-    { key: 'parent',  icon: '👨‍👩‍👧', label: 'Parent' },
-  ];
-
-  constructor(private auth: AuthService) {}
+  roles() {
+    return this.data.roleAccess().map(role => ({ key: role.key, icon: role.icon, label: role.name }));
+  }
 
   selectRole(r: string) {
     this.role = r;
-    if (r === 'admin') { this.email = 'admin@campus.com'; this.pass = 'admin123'; }
-    else if (r === 'hod') { this.email = 'hod@gmail.com'; this.pass = '1234'; }
-    else if (r === 'teacher') { this.email = 'anjali@school.com'; this.pass = 'teacher123'; }
-    else if (r === 'student') { this.email = 'MCA2024001'; this.pass = 'MCA2024001'; }
-    else { this.email = 'parent@campus.com'; this.pass = 'parent123'; }
+    this.email = '';
+    this.pass = '';
     this.error.set('');
   }
 

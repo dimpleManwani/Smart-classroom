@@ -2,7 +2,7 @@
 import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { DataService, SUBJECTS, initials, avatarColor } from '../shared/services/data.service';
+import { DataService, initials, avatarColor } from '../shared/services/data.service';
 import { Teacher } from '../shared/models/models';
 
 @Component({
@@ -17,6 +17,9 @@ import { Teacher } from '../shared/models/models';
       </div>
       <button class="btn btn-primary" (click)="openAdd()">+ Add Teacher</button>
     </div>
+
+    <div class="alert alert-success" *ngIf="message()">{{message()}}</div>
+    <div class="alert alert-danger" *ngIf="error()">{{error()}}</div>
 
     <div class="grid-2 mb-24">
       <div class="stat-card green">
@@ -137,7 +140,7 @@ import { Teacher } from '../shared/models/models';
         <div class="form-group">
           <label>Subjects (Ctrl+click to multi-select)</label>
           <select multiple style="height:100px" (change)="onSubjectSelect($event)">
-            <option *ngFor="let s of subjectList" [value]="s">{{s}}</option>
+            <option *ngFor="let s of data.subjects()" [value]="s">{{s}}</option>
           </select>
         </div>
         <div class="modal-footer">
@@ -151,10 +154,11 @@ import { Teacher } from '../shared/models/models';
 export class TeachersComponent {
   initials = initials;
   avatarColor = avatarColor;
-  subjectList = SUBJECTS;
   selected = signal<Teacher | null>(null);
   salaryTeacher = signal<Teacher | null>(null);
   showAdd = signal(false);
+  message = signal('');
+  error = signal('');
   newSalary = 3200;
   nt: any = { name:'', empId:'', email:'', phone:'', dept:'Computer Science', type:'full', salary:3200, subjects:[], status:'approved' };
 
@@ -169,15 +173,29 @@ export class TeachersComponent {
 
   view(t: Teacher)       { this.selected.set(t); }
   editSalary(t: Teacher) { this.newSalary = t.salary; this.salaryTeacher.set(t); }
-  saveSalary(id: string) { this.data.updateTeacherSalary(id, this.newSalary); this.salaryTeacher.set(null); }
-  openAdd()              { this.nt = { name:'', empId:'', email:'', phone:'', dept:'Computer Science', type:'full', salary:3200, subjects:[], status:'approved' }; this.showAdd.set(true); }
+  saveSalary(id: string) {
+    this.data.updateTeacherSalary(id, this.newSalary);
+    this.salaryTeacher.set(null);
+    this.message.set('Teacher salary updated successfully.');
+  }
+  openAdd()              {
+    this.nt = { name:'', empId:'', email:'', phone:'', dept:'Computer Science', type:'full', salary:3200, subjects:[], status:'approved' };
+    this.error.set('');
+    this.showAdd.set(true);
+  }
   onTypeChange()         { this.nt.salary = this.nt.type === 'full' ? 3200 : 1800; }
   onSubjectSelect(e: Event) { this.nt.subjects = Array.from((e.target as HTMLSelectElement).selectedOptions).map(o => o.value); }
 
   addTeacher() {
-    if (!this.nt.name || !this.nt.empId) { alert('Name and Emp ID required'); return; }
+    this.message.set('');
+    this.error.set('');
+    if (!this.nt.name || !this.nt.empId) {
+      this.error.set('Teacher name and employee ID are required.');
+      return;
+    }
     this.data.addTeacher(this.nt);
     this.showAdd.set(false);
+    this.message.set('Teacher added successfully.');
   }
 
   teacherRows(t: Teacher) {

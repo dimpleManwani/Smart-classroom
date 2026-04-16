@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { AuthService } from '../shared/services/auth.service';
@@ -8,6 +8,7 @@ import { DataService } from '../shared/services/data.service';
   selector: 'app-parent-dashboard',
   standalone: true,
   imports: [CommonModule, RouterModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-header">
       <div>
@@ -79,29 +80,21 @@ import { DataService } from '../shared/services/data.service';
 export class ParentDashboardComponent {
   constructor(public auth: AuthService, public data: DataService) {}
 
-  child() {
+  child = computed(() => {
     const childId = this.auth.currentUser()?.childId;
     return childId ? this.data.getStudent(childId) : null;
-  }
+  });
 
-  attendance() {
-    return this.child() ? this.data.getAttendanceStats(this.child()!.id) : { present: 0, absent: 0, total: 0, rate: 0 };
-  }
+  attendance = computed(() => this.child() ? this.data.getAttendanceStats(this.child()!.id) : { present: 0, absent: 0, total: 0, rate: 0 });
 
-  performance() {
-    return this.child() ? this.data.getStudentPerformance(this.child()!.id) : null;
-  }
+  performance = computed(() => this.child() ? this.data.getStudentPerformance(this.child()!.id) : null);
 
-  fees() {
-    return this.child() ? this.data.getFeeSummary(this.child()!.id) : { total: 0, paid: 0, due: 0, recordsCount: 0 };
-  }
+  fees = computed(() => this.child() ? this.data.getFeeSummary(this.child()!.id) : { total: 0, paid: 0, due: 0, recordsCount: 0 });
 
-  announcements() {
-    return this.data.announcements().filter(item => item.to === 'all' || item.to === 'students');
-  }
+  announcements = computed(() => this.data.announcements().filter(item => item.to === 'all' || item.to === 'students'));
 
-  upcomingExams() {
+  upcomingExams = computed(() => {
     const child = this.child();
     return child ? this.data.getUpcomingExamsFor(child.class, child.section) : [];
-  }
+  });
 }

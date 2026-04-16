@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DataService } from '../shared/services/data.service';
@@ -7,6 +7,7 @@ import { DataService } from '../shared/services/data.service';
   selector: 'app-admin-finance',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-header">
       <div>
@@ -59,6 +60,25 @@ import { DataService } from '../shared/services/data.service';
           </tbody>
         </table>
       </div>
+      <div class="finance-mobile-list">
+        <div class="finance-mobile-card" *ngFor="let fee of filteredFees()">
+          <div class="finance-mobile-head">
+            <div>
+              <div class="finance-mobile-name">{{data.getStudent(fee.studentId)?.name}}</div>
+              <div class="finance-mobile-meta">{{fee.term}} · {{fee.status}}</div>
+            </div>
+            <div class="finance-mobile-due">₹{{fee.dueAmount}}</div>
+          </div>
+          <div class="form-group">
+            <label>Scholarship</label>
+            <input type="number" [ngModel]="draftScholarship()[fee.id] || fee.scholarshipAmount || 0" (ngModelChange)="setScholarship(fee.id, $event)" />
+          </div>
+          <div class="flex gap-8 flex-wrap">
+            <button class="btn btn-sm btn-secondary" (click)="applyScholarship(fee.id)">Save Scholarship</button>
+            <button class="btn btn-sm btn-primary" *ngIf="fee.dueAmount > 0" (click)="sendReminder(fee.studentId, fee.term, fee.dueAmount)">Send Reminder</button>
+          </div>
+        </div>
+      </div>
       <div class="alert alert-success mt-16" *ngIf="message()">{{message()}}</div>
     </div>
 
@@ -75,6 +95,29 @@ import { DataService } from '../shared/services/data.service';
     .feature-list { display:grid; gap:10px; }
     .feature-row { display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border); color:var(--text); }
     .feature-row:last-child { border-bottom:none; }
+    .finance-mobile-list { display:none; }
+    .finance-mobile-card {
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:14px;
+      background:rgba(255,255,255,.03);
+      margin-top:12px;
+    }
+    .finance-mobile-head {
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      align-items:flex-start;
+      margin-bottom:14px;
+    }
+    .finance-mobile-name { font-size:14px; font-weight:700; color:var(--text); }
+    .finance-mobile-meta { font-size:12px; color:var(--text2); margin-top:4px; }
+    .finance-mobile-due { font-size:16px; font-weight:700; color:var(--warning); }
+    @media (max-width: 720px) {
+      .table-wrap { display:none; }
+      .finance-mobile-list { display:block; }
+      .feature-row { flex-direction:column; align-items:flex-start; gap:4px; }
+    }
   `]
 })
 export class AdminFinanceComponent {
@@ -85,8 +128,8 @@ export class AdminFinanceComponent {
 
   constructor(public data: DataService) {}
 
-  summary() { return this.data.getFeeCollectionSummary(); }
-  financeNotifications() { return this.data.notifications().filter(item => item.fromName === 'Finance Office').length; }
+  summary = computed(() => this.data.getFeeCollectionSummary());
+  financeNotifications = computed(() => this.data.notifications().filter(item => item.fromName === 'Finance Office').length);
   filteredFees() {
     const q = this.search.trim().toLowerCase();
     return this.data.fees().filter(fee => {

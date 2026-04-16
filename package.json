@@ -5,7 +5,11 @@
     "api": "node server/server.js",
     "ng": "ng",
     "start": "ng serve --host 127.0.0.1 --port 4200",
+    "start:prod": "ng serve --configuration production --host 127.0.0.1 --port 4200",
     "build": "ng build",
+    "build:prod": "ng build --configuration production",
+    "build:github": "ng build --configuration production --base-href /smart-classroom/",
+    "deploy:github": "angular-cli-ghpages --dir=dist/smart-classroom/browser",
     "watch": "ng build --watch --configuration development"
   },
   "private": true,
@@ -26,6 +30,7 @@
     "@angular-devkit/build-angular": "^17.0.0",
     "@angular/cli": "^17.0.0",
     "@angular/compiler-cli": "^17.0.0",
+    "angular-cli-ghpages": "^2.0.3",
     "typescript": "~5.2.2"
   }
 }

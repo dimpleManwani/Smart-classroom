@@ -7,72 +7,72 @@ import { DataService } from './data.service';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   currentUser = signal<User | null>(null);
+  private storageKey = 'smart-campus:current-user';
 
-  constructor(private data: DataService, private router: Router) {}
+  constructor(private data: DataService, private router: Router) {
+    if (typeof window !== 'undefined') {
+      const raw = localStorage.getItem(this.storageKey);
+      if (raw) {
+        this.currentUser.set(JSON.parse(raw));
+      }
+    }
+  }
 
   login(email: string, pass: string, role: string): string | null {
-    if (role === 'admin') {
-      if (email === 'admin@campus.com' && pass === 'admin123') {
-        this.currentUser.set({ id:'admin1', name:'Campus Admin', email, role:'admin', empId:'ADM001' });
-        this.router.navigate(['/admin/dashboard']);
-        return null;
-      }
-      return 'Invalid admin credentials';
-    }
-
-    if (role === 'hod') {
-      if (email === 'hod@gmail.com' && pass === '1234') {
-        this.currentUser.set({ id:'hod1', name:'Dr. Rajesh Sharma', email, role:'hod', empId:'HOD001' });
-        this.router.navigate(['/hod/dashboard']);
-        return null;
-      }
-      return 'Invalid HOD credentials';
+    const account = this.data.getAccount(email, role as any);
+    if (!account || account.password !== pass) {
+      return `Invalid ${role} credentials`;
     }
 
     if (role === 'teacher') {
-      const t = this.data.teachers().find(t => t.email === email && t.status === 'approved');
-      if (t && pass === 'teacher123') {
-        this.currentUser.set({ id:t.id, name:t.name, email:t.email, role:'teacher', empId:t.empId });
-        this.router.navigate(['/teacher/dashboard']);
-        return null;
+      const teacher = account.linkedTeacherId ? this.data.getTeacher(account.linkedTeacherId) : this.data.teachers().find(item => item.email === account.email);
+      if (!teacher || teacher.status !== 'approved') {
+        return 'Invalid teacher credentials or account not approved';
       }
-      return 'Invalid teacher credentials or account not approved';
+      this.setUser({ id: teacher.id, name: teacher.name, email: teacher.email, role: 'teacher', empId: teacher.empId });
+      this.router.navigate(['/teacher/dashboard']);
+      return null;
     }
 
     if (role === 'student') {
-      const s = this.data.students().find(s => s.status === 'approved' && (s.rollNo === email || s.rollNo === pass));
-      if (s && (pass === 'student123' || pass === s.rollNo)) {
-        this.currentUser.set({ id:s.id, name:s.name, email:s.rollNo, role:'student', rollNo:s.rollNo, class:s.class, section:s.section });
-        this.router.navigate(['/student/dashboard']);
-        return null;
+      const student = account.linkedStudentId ? this.data.getStudent(account.linkedStudentId) : this.data.students().find(item => item.rollNo === account.rollNo);
+      if (!student || student.status !== 'approved') {
+        return 'Invalid student credentials or account not approved';
       }
-      return 'Invalid credentials. Use Roll No as email and password.';
+      this.setUser({ id: student.id, name: student.name, email: student.rollNo, role: 'student', rollNo: student.rollNo, class: student.class, section: student.section });
+      this.router.navigate(['/student/dashboard']);
+      return null;
     }
 
     if (role === 'parent') {
-      const child = this.data.students().find(s => s.id === 's1');
-      if (email === 'parent@campus.com' && pass === 'parent123' && child) {
-        this.currentUser.set({
-          id: 'parent1',
-          name: 'Neha Gupta',
-          email,
-          role: 'parent',
-          childId: child.id,
-          rollNo: child.rollNo,
-          class: child.class,
-          section: child.section,
-        });
-        this.router.navigate(['/parent/dashboard']);
-        return null;
-      }
-      return 'Invalid parent credentials';
+      const child = account.childId ? this.data.getStudent(account.childId) : undefined;
+      this.setUser({
+        id: account.id,
+        name: account.name,
+        email: account.email,
+        role: 'parent',
+        childId: child?.id,
+        rollNo: child?.rollNo,
+        class: child?.class,
+        section: child?.section,
+      });
+      this.router.navigate(['/parent/dashboard']);
+      return null;
     }
 
-    return 'Unknown role';
+    this.setUser({
+      id: account.id,
+      name: account.name,
+      email: account.email,
+      role: account.role,
+      empId: account.empId,
+    });
+    this.router.navigate([`/${role}/dashboard`]);
+    return null;
   }
 
   logout() {
-    this.currentUser.set(null);
+    this.setUser(null);
     this.router.navigate(['/login']);
   }
 
@@ -82,4 +82,15 @@ export class AuthService {
   isStudent()   { return this.currentUser()?.role === 'student'; }
   isAdmin()     { return this.currentUser()?.role === 'admin'; }
   isParent()    { return this.currentUser()?.role === 'parent'; }
+
+  private setUser(user: User | null) {
+    this.currentUser.set(user);
+    if (typeof window !== 'undefined') {
+      if (user) {
+        localStorage.setItem(this.storageKey, JSON.stringify(user));
+      } else {
+        localStorage.removeItem(this.storageKey);
+      }
+    }
+  }
 }

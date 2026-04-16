@@ -15,6 +15,8 @@ import { AuthService } from '../shared/services/auth.service';
       <button class="btn btn-primary" (click)="showAdd.set(true)">+ New Announcement</button>
     </div>
 
+    <div class="alert alert-success" *ngIf="message()">{{message()}}</div>
+    <div class="alert alert-danger" *ngIf="error()">{{error()}}</div>
     <div class="alert alert-info" *ngIf="data.announcements().length === 0">No announcements yet.</div>
 
     <div *ngFor="let an of data.announcements()" class="ann-card">
@@ -40,7 +42,7 @@ import { AuthService } from '../shared/services/auth.service';
         <div class="form-row">
           <div class="form-group"><label>Target Audience</label>
             <select [(ngModel)]="na.to">
-              <option *ngFor="let t of targets" [value]="t">{{t}}</option>
+              <option *ngFor="let t of targets()" [value]="t">{{t}}</option>
             </select>
           </div>
           <div class="form-group"><label>Pin Announcement</label>
@@ -58,18 +60,26 @@ import { AuthService } from '../shared/services/auth.service';
 export class AnnouncementsComponent {
   initials = initials; avatarColor = avatarColor;
   showAdd = signal(false);
-  targets = ['all','teachers','students','MCA-A','MCA-B','BCA-A','BCA-B'];
+  message = signal('');
+  error = signal('');
   na: any = { title:'', body:'', to:'all', pinned:false };
 
   constructor(public data: DataService, public auth: AuthService) {}
+  targets() { return this.data.announcementTargets('hod'); }
 
   roleColor(role: string) { return role==='hod'?'var(--highlight)':role==='teacher'?'var(--info)':'var(--success)'; }
 
   post() {
-    if (!this.na.title || !this.na.body) { alert('Title and message required'); return; }
+    this.message.set('');
+    this.error.set('');
+    if (!this.na.title || !this.na.body) {
+      this.error.set('Title and message are required before posting an announcement.');
+      return;
+    }
     const u = this.auth.currentUser()!;
     this.data.addAnnouncement({ ...this.na, from:u.id, fromName:u.name, role:u.role, date:nowStr() });
     this.na = { title:'', body:'', to:'all', pinned:false };
     this.showAdd.set(false);
+    this.message.set('Announcement posted successfully.');
   }
 }
