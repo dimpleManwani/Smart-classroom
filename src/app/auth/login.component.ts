@@ -21,16 +21,16 @@ import { DataService } from '../shared/services/data.service';
           </p>
           <div class="showcase-grid">
             <div class="showcase-card">
-              <span>92%</span>
-              <small>Class coverage tracked live</small>
+              <span>{{todayLabel}}</span>
+              <small>Live access date for today's academic operations</small>
             </div>
             <div class="showcase-card">
-              <span>18</span>
-              <small>Approvals handled from one feed</small>
+              <span>{{data.approvedStudents().length}}</span>
+              <small>Approved student records ready for portal access</small>
             </div>
             <div class="showcase-card">
-              <span>AI</span>
-              <small>Conflict-aware timetable suggestions</small>
+              <span>{{data.pendingAccessRequests().length}}</span>
+              <small>Access requests currently waiting for approval</small>
             </div>
           </div>
         </section>
@@ -70,6 +70,88 @@ import { DataService } from '../shared/services/data.service';
           <div class="alert alert-danger" *ngIf="error()">{{error()}}</div>
 
           <button class="btn btn-primary btn-lg w-full" (click)="doLogin()">Enter Workspace</button>
+          <button class="access-link" type="button" (click)="openNewUser()">New user? Request account access</button>
+        </div>
+      </div>
+
+      <div class="modal-overlay" *ngIf="showNewUser()" [class.mobile-overlay]="isMobileSheet" (click)="closeNewUser()">
+        <div class="modal access-modal" [class.mobile-sheet]="isMobileSheet" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <div>
+              <div class="modal-title">Request New Account</div>
+              <div class="request-copy">Submit your details for admin approval. You will be able to sign in after approval.</div>
+            </div>
+            <button class="modal-close" (click)="closeNewUser()">✕</button>
+          </div>
+
+          <div class="alert alert-success" *ngIf="requestMessage()">{{requestMessage()}}</div>
+          <div class="alert alert-danger" *ngIf="requestError()">{{requestError()}}</div>
+
+          <div class="approval-panel">
+            <div class="approval-title">Approval Required</div>
+            <div class="approval-copy">{{approvalSummary().headline}}</div>
+            <div class="approval-tags">
+              <span class="approval-tag" *ngFor="let step of approvalSummary().steps">{{step}}</span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Account Type</label>
+              <select [(ngModel)]="request.role">
+                <option value="admin">Admin</option>
+                <option value="hod">HOD</option>
+                <option value="student">Student</option>
+                <option value="teacher">Teacher</option>
+                <option value="parent">Parent</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>{{request.role === 'student' ? 'Roll Number' : 'Email'}}</label>
+              <input [(ngModel)]="request.loginId" [placeholder]="request.role === 'student' ? 'Enter roll number' : 'Enter email address'" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group"><label>Full Name</label><input [(ngModel)]="request.name" placeholder="Enter full name" /></div>
+            <div class="form-group"><label>Mobile Number</label><input [(ngModel)]="request.phone" placeholder="Enter mobile number" /></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group"><label>Create Password</label><input type="password" [(ngModel)]="request.password" placeholder="Create a password" /></div>
+            <div class="form-group" *ngIf="request.role === 'admin' || request.role === 'hod' || request.role === 'teacher'">
+              <label>Department</label>
+              <select [(ngModel)]="request.dept"><option *ngFor="let dept of data.departments()" [value]="dept">{{dept}}</option></select>
+            </div>
+          </div>
+
+          <div class="form-row" *ngIf="request.role === 'admin' || request.role === 'hod' || request.role === 'teacher'">
+            <div class="form-group"><label>Employee ID</label><input [(ngModel)]="request.empId" placeholder="Enter employee ID" /></div>
+            <div class="form-group" *ngIf="request.role === 'teacher'">
+              <label>Reporting HOD</label>
+              <select [(ngModel)]="request.teacherId"><option value="">Not assigned</option><option *ngFor="let t of data.approvedTeachers()" [value]="t.id">{{t.name}}</option></select>
+            </div>
+          </div>
+
+          <div class="form-row" *ngIf="request.role === 'student'">
+            <div class="form-group"><label>Class</label><select [(ngModel)]="request.class"><option *ngFor="let c of data.classes()" [value]="c">{{c}}</option></select></div>
+            <div class="form-group"><label>Section</label><select [(ngModel)]="request.section"><option *ngFor="let s of data.sectionsForClass(request.class)" [value]="s">{{s}}</option></select></div>
+          </div>
+
+          <div class="form-row" *ngIf="request.role === 'student'">
+            <div class="form-group"><label>Session</label><select [(ngModel)]="request.session"><option *ngFor="let s of data.sessions()" [value]="s">{{s}}</option></select></div>
+            <div class="form-group"><label>Assigned Teacher</label><select [(ngModel)]="request.teacherId"><option value="">Not assigned</option><option *ngFor="let t of data.approvedTeachers()" [value]="t.id">{{t.name}}</option></select></div>
+          </div>
+
+          <div class="form-group" *ngIf="request.role === 'parent'">
+            <label>Child Roll Number</label>
+            <input [(ngModel)]="request.childRollNo" placeholder="Enter child roll number" />
+          </div>
+
+          <div class="modal-footer">
+            <button class="btn btn-secondary" (click)="closeNewUser()">Cancel</button>
+            <button class="btn btn-primary" (click)="submitAccessRequest()">Submit Request</button>
+          </div>
         </div>
       </div>
     </div>
@@ -220,12 +302,99 @@ import { DataService } from '../shared/services/data.service';
       color: #fff;
       transform: translateY(-1px);
     }
+    .access-link {
+      margin-top: 12px;
+      border: 0;
+      background: transparent;
+      color: var(--info);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .access-link:hover {
+      color: var(--text);
+    }
+    .access-modal {
+      max-width: 620px;
+      width: min(620px, calc(100vw - 20px));
+      max-height: min(88vh, 820px);
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+    .mobile-overlay {
+      align-items: stretch;
+      justify-content: stretch;
+      padding: 0;
+      background: rgba(3, 9, 19, 0.92);
+      backdrop-filter: blur(10px);
+    }
+    .mobile-sheet {
+      width: 100vw;
+      max-width: 100vw;
+      height: 100dvh;
+      max-height: 100dvh;
+      min-height: 100dvh;
+      margin: 0;
+      border-radius: 0;
+      border-left: 0;
+      border-right: 0;
+      border-top: 0;
+      padding: max(14px, env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    .request-copy {
+      margin-top: 4px;
+      color: var(--text2);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .approval-panel {
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border: 1px solid rgba(87, 199, 255, 0.16);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(87, 199, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%);
+    }
+    .approval-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .approval-copy {
+      margin-top: 6px;
+      color: var(--text2);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .approval-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .approval-tag {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.1);
+      background: rgba(255,255,255,.05);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+    }
     @media (max-width: 900px) {
       .login-shell { grid-template-columns: 1fr; }
       .login-showcase { padding: 28px; }
       .login-card { padding: 28px; }
       .showcase-grid { grid-template-columns: 1fr; }
       .role-selector { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .access-modal {
+        width: min(680px, calc(100vw - 24px));
+      }
     }
     @media (max-width: 640px) {
       .login-page {
@@ -281,6 +450,50 @@ import { DataService } from '../shared/services/data.service';
       .btn-lg {
         min-height: 48px;
         padding-block: 12px;
+      }
+      .access-modal {
+        width: 100vw;
+        max-width: 100vw;
+        max-height: min(92vh, 100dvh);
+        min-height: min(72vh, 100dvh);
+        margin: 0;
+        padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
+        border-radius: 20px 20px 0 0;
+        border-left: 0;
+        border-right: 0;
+        border-bottom: 0;
+      }
+      .access-modal.mobile-sheet {
+        max-height: 100dvh;
+        min-height: 100dvh;
+        border-radius: 0;
+        padding: max(14px, env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
+      }
+      .modal-header {
+        align-items: flex-start;
+        gap: 10px;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        padding-bottom: 10px;
+        background: linear-gradient(180deg, rgba(14, 28, 49, 0.98) 0%, rgba(14, 28, 49, 0.9) 100%);
+      }
+      .modal-title {
+        font-size: 18px;
+      }
+      .request-copy {
+        font-size: 11px;
+      }
+      .form-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .modal-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+      .modal-footer .btn {
+        width: 100%;
       }
     }
     @media (max-width: 420px) {
@@ -348,6 +561,29 @@ import { DataService } from '../shared/services/data.service';
         min-height: 44px;
         font-size: 14px;
       }
+      .access-modal {
+        width: 100vw;
+        max-width: 100vw;
+        max-height: 100dvh;
+        min-height: 78dvh;
+        padding: 14px 12px calc(18px + env(safe-area-inset-bottom));
+        border-radius: 18px 18px 0 0;
+      }
+      .access-modal.mobile-sheet {
+        min-height: 100dvh;
+        border-radius: 0;
+        padding: max(12px, env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom));
+      }
+      .approval-panel {
+        padding: 10px 12px;
+      }
+      .approval-tags {
+        gap: 6px;
+      }
+      .approval-tag {
+        font-size: 10px;
+        padding: 5px 8px;
+      }
     }
     @media (max-width: 360px) {
       .login-showcase {
@@ -355,6 +591,12 @@ import { DataService } from '../shared/services/data.service';
       }
       .login-card {
         padding: 18px 12px;
+      }
+      .access-modal {
+        padding: 12px 10px calc(16px + env(safe-area-inset-bottom));
+      }
+      .access-modal.mobile-sheet {
+        padding: max(10px, env(safe-area-inset-top)) 9px calc(14px + env(safe-area-inset-bottom));
       }
       .role-selector {
         grid-template-columns: 1fr;
@@ -371,7 +613,13 @@ export class LoginComponent {
   role = 'hod';
   email = '';
   pass  = '';
+  todayLabel = new Date().toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+  isMobileSheet = typeof window !== 'undefined' ? window.matchMedia('(max-width: 640px)').matches : false;
   error = signal('');
+  showNewUser = signal(false);
+  requestMessage = signal('');
+  requestError = signal('');
+  request: any = this.getBlankRequest();
   constructor(private auth: AuthService, public data: DataService) {
   }
 
@@ -386,8 +634,135 @@ export class LoginComponent {
     this.error.set('');
   }
 
-  doLogin() {
-    const err = this.auth.login(this.email, this.pass, this.role);
+  async doLogin() {
+    const err = await this.auth.login(this.email, this.pass, this.role);
     this.error.set(err ?? '');
+  }
+
+  openNewUser() {
+    this.request = this.getBlankRequest();
+    this.requestMessage.set('');
+    this.requestError.set('');
+    this.isMobileSheet = typeof window !== 'undefined' ? window.matchMedia('(max-width: 640px)').matches : false;
+    this.showNewUser.set(true);
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = 'hidden';
+    }
+  }
+
+  approvalSummary() {
+    const role = this.request?.role ?? 'student';
+    const shared = ['Admin account activation', 'Credential review', 'Portal access enabled'];
+
+    if (role === 'student') {
+      return {
+        headline: 'Student requests are reviewed by admin first. After account activation, academic records must remain approved before the student can use the portal.',
+        steps: [...shared, 'Student profile approval'],
+      };
+    }
+
+    if (role === 'teacher') {
+      return {
+        headline: 'Teacher requests require admin account approval and an approved teacher record before sign-in is allowed.',
+        steps: [...shared, 'Teacher profile approval'],
+      };
+    }
+
+    if (role === 'parent') {
+      return {
+        headline: 'Parent requests are approved by admin and linked to the child student record before access is granted.',
+        steps: ['Admin account activation', 'Child record link', 'Parent portal access'],
+      };
+    }
+
+    if (role === 'hod') {
+      return {
+        headline: 'HOD requests require admin verification before department controls and approval tools are enabled.',
+        steps: ['Admin identity verification', 'Department mapping', 'HOD workspace access'],
+      };
+    }
+
+    return {
+      headline: 'Admin requests require institution verification before any console access is granted.',
+      steps: ['Institution verification', 'Admin account activation', 'Control panel access'],
+    };
+  }
+
+  submitAccessRequest() {
+    this.requestMessage.set('');
+    this.requestError.set('');
+
+    if (!this.request.name || !this.request.loginId || !this.request.phone) {
+      this.requestError.set('Please enter name, login ID, and mobile number.');
+      return;
+    }
+
+    if (!this.request.password || this.request.password.length < 6) {
+      this.requestError.set('Please create a password with at least 6 characters.');
+      return;
+    }
+
+    if ((this.request.role === 'admin' || this.request.role === 'hod' || this.request.role === 'teacher') && !this.request.empId) {
+      this.requestError.set('Employee ID is required for staff access requests.');
+      return;
+    }
+
+    if (this.request.role === 'parent' && !this.request.childRollNo) {
+      this.requestError.set('Child roll number is required for parent access.');
+      return;
+    }
+
+    if (this.data.accounts().some(account => account.role === this.request.role && account.loginId === this.request.loginId)) {
+      this.requestError.set('An account with this login ID already exists for the selected role.');
+      return;
+    }
+
+    if (this.data.pendingAccessRequests().some(request => request.role === this.request.role && request.loginId === this.request.loginId)) {
+      this.requestError.set('A request for this login ID is already pending review.');
+      return;
+    }
+
+    this.data.addAccessRequest({
+      role: this.request.role,
+      loginId: this.request.loginId,
+      password: this.request.password,
+      name: this.request.name,
+      phone: this.request.phone,
+      class: this.request.class,
+      section: this.request.section,
+      session: this.request.session,
+      teacherId: this.request.teacherId,
+      dept: this.request.dept,
+      empId: this.request.empId,
+      childRollNo: this.request.childRollNo,
+    });
+
+    this.requestMessage.set('Request submitted successfully. Admin approval is required before login.');
+    this.request = this.getBlankRequest();
+  }
+
+  closeNewUser() {
+    this.showNewUser.set(false);
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = '';
+    }
+  }
+
+  private getBlankRequest() {
+    const defaultClass = this.data?.classes?.()[0] || '';
+    return {
+      role: 'student',
+      loginId: '',
+      password: '',
+      name: '',
+      phone: '',
+      class: defaultClass,
+      section: this.data?.sectionsForClass?.(defaultClass)[0] || 'A',
+      session: this.data?.sessions?.()[0] || '',
+      teacherId: '',
+      dept: this.data?.departments?.()[0] || '',
+      empId: '',
+      childRollNo: '',
+    };
   }
 }

@@ -9,7 +9,10 @@
     "build": "ng build",
     "build:prod": "ng build --configuration production",
     "build:github": "ng build --configuration production --base-href /smart-classroom/",
+    "build:firebase": "ng build --configuration production",
+    "firebase:seed-auth": "node scripts/seed-firebase-auth.mjs",
     "deploy:github": "angular-cli-ghpages --dir=dist/smart-classroom/browser",
+    "deploy:firebase": "npm run build:firebase && npx firebase-tools deploy --only hosting,database",
     "watch": "ng build --watch --configuration development"
   },
   "private": true,
@@ -18,10 +21,12 @@
     "@angular/common": "^17.0.0",
     "@angular/compiler": "^17.0.0",
     "@angular/core": "^17.0.0",
+    "@angular/fire": "^17.1.0",
     "@angular/forms": "^17.0.0",
     "@angular/platform-browser": "^17.0.0",
     "@angular/platform-browser-dynamic": "^17.0.0",
     "@angular/router": "^17.0.0",
+    "firebase": "^10.14.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.14.2"

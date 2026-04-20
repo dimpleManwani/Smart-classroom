@@ -1,0 +1,106 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "smart-campus": {
+      ".read": "auth != null",
+      "teachers": {
+        ".write": "auth != null"
+      },
+      "students": {
+        ".write": "auth != null"
+      },
+      "rooms": {
+        ".write": "auth != null"
+      },
+      "timetable": {
+        ".write": "auth != null"
+      },
+      "attendance": {
+        ".write": "auth != null"
+      },
+      "teacherAttendance": {
+        ".write": "auth != null"
+      },
+      "announcements": {
+        ".write": "auth != null"
+      },
+      "studentPerformance": {
+        ".write": "auth != null"
+      },
+      "fees": {
+        ".write": "auth != null"
+      },
+      "exams": {
+        ".write": "auth != null"
+      },
+      "examResults": {
+        ".write": "auth != null"
+      },
+      "assignments": {
+        ".write": "auth != null"
+      },
+      "assignmentSubmissions": {
+        ".write": "auth != null"
+      },
+      "notifications": {
+        ".write": "auth != null"
+      },
+      "complaints": {
+        ".write": "auth != null"
+      },
+      "libraryBooks": {
+        ".write": "auth != null"
+      },
+      "libraryIssues": {
+        ".write": "auth != null"
+      },
+      "hostelRecords": {
+        ".write": "auth != null"
+      },
+      "transportRecords": {
+        ".write": "auth != null"
+      },
+      "certificateRequests": {
+        ".write": "auth != null"
+      },
+      "events": {
+        ".write": "auth != null"
+      },
+      "placements": {
+        ".write": "auth != null"
+      },
+      "payroll": {
+        ".write": "auth != null"
+      },
+      "lessonPlans": {
+        ".write": "auth != null"
+      },
+      "leaveRequests": {
+        ".write": "auth != null"
+      },
+      "roomAllocations": {
+        ".write": "auth != null"
+      },
+      "accounts": {
+        ".write": "auth != null"
+      },
+      "roleAccess": {
+        ".write": "auth != null"
+      },
+      "catalog": {
+        ".write": "auth != null"
+      },
+      "permissions": {
+        ".write": "auth != null"
+      },
+      "accessRequests": {
+        ".read": "auth != null",
+        "$requestId": {
+          ".write": "auth != null || (!data.exists() && newData.hasChildren(['id','role','loginId','password','name','phone','status','submittedAt']) && newData.child('status').val() === 'pending')",
+          ".validate": "newData.hasChildren(['id','role','loginId','password','name','phone','status','submittedAt'])"
+        }
+      }
+    }
+  }
+}

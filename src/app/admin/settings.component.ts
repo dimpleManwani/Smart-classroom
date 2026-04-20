@@ -1,5 +1,7 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DataService } from '../shared/services/data.service';
+import { PortalSettings } from '../shared/models/models';
 
 @Component({
   selector: 'app-admin-settings',
@@ -20,7 +22,7 @@ import { CommonModule } from '@angular/common';
           <div class="setting-title">{{item.label}}</div>
           <div class="setting-meta">{{item.desc}}</div>
         </div>
-        <button class="toggle" [class.on]="state()[item.key]" (click)="toggle(item.key)"></button>
+        <button class="toggle" [class.on]="data.portalSettings()[item.key]" (click)="toggle(item.key)"></button>
       </div>
     </div>
   `,
@@ -32,15 +34,15 @@ import { CommonModule } from '@angular/common';
   `]
 })
 export class SettingsComponent {
-  state = signal<Record<string, boolean>>(JSON.parse(localStorage.getItem('smart-campus:settings') || '{"notifications":true,"feeAlerts":true,"autoBackup":false,"maintenanceMode":false}'));
-  settings = [
+  settings: Array<{ key: keyof PortalSettings; label: string; desc: string }> = [
     { key: 'notifications', label: 'Enable Notifications', desc: 'Allow in-app communication and alerts.' },
     { key: 'feeAlerts', label: 'Fee Reminders', desc: 'Send reminders for pending fee dues.' },
     { key: 'autoBackup', label: 'Auto Backup', desc: 'Create periodic local backup snapshots.' },
     { key: 'maintenanceMode', label: 'Maintenance Mode', desc: 'Temporarily restrict new user actions.' },
   ];
-  toggle(key: string) {
-    this.state.update(state => ({ ...state, [key]: !state[key] }));
-    localStorage.setItem('smart-campus:settings', JSON.stringify(this.state()));
+  constructor(public data: DataService) {}
+  toggle(key: keyof PortalSettings) {
+    const current = this.data.portalSettings()[key];
+    this.data.updatePortalSetting(key, !current);
   }
 }

@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DataService } from '../shared/services/data.service';
 
 @Component({
   selector: 'app-admin-backup',
@@ -17,7 +18,7 @@ import { CommonModule } from '@angular/common';
       <div class="card-title">Actions</div>
       <div class="flex gap-12">
         <button class="btn btn-primary" (click)="download()">Download Backup</button>
-        <button class="btn btn-danger" (click)="reset()">Reset Backend Data</button>
+        <button class="btn btn-danger" (click)="reset()">Reset Browser Session</button>
       </div>
       <div class="alert alert-info mt-16" *ngIf="message()">{{message()}}</div>
     </div>
@@ -25,9 +26,9 @@ import { CommonModule } from '@angular/common';
 })
 export class BackupComponent {
   message = signal('');
-  async download() {
-    const res = await fetch('http://127.0.0.1:3000/api/bootstrap');
-    const json = await res.json();
+  constructor(private data: DataService) {}
+  download() {
+    const json = this.data.exportSnapshot();
     const blob = new Blob([JSON.stringify(json, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -37,8 +38,9 @@ export class BackupComponent {
     URL.revokeObjectURL(url);
     this.message.set('Backup downloaded.');
   }
-  async reset() {
-    await fetch('http://127.0.0.1:3000/api/reset', { method: 'POST' });
-    this.message.set('Backend reset to default data. Refresh the app.');
+  reset() {
+    localStorage.removeItem('smart-campus:current-user');
+    localStorage.removeItem('smart-campus:firebase-auth-session');
+    this.message.set('Admin session reset. Other campus data remains protected in Firebase.');
   }
 }

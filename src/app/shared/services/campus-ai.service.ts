@@ -26,12 +26,14 @@ export class CampusAiService {
       admin: [
         'Show campus risks today',
         'Which modules need attention?',
-        'How are fee collections doing?'
+        'How are fee collections doing?',
+        'Which admissions or complaints need action?'
       ],
       hod: [
         'Show academic risks for the department',
         'Who needs approval today?',
-        'What timetable issues should I fix?'
+        'What timetable issues should I fix?',
+        'Which results and admissions need review?'
       ],
       teacher: [
         'What should I focus on today?',
@@ -58,6 +60,7 @@ export class CampusAiService {
     const pendingApprovals = this.data.totalPending();
     const openComplaints = this.data.complaints().filter(item => item.status !== 'resolved').length;
     const hallTicketsPending = this.data.exams().filter(item => !item.hallTicketPublished).length;
+    const pendingAdmissions = this.data.pendingAdmissions().length;
 
     if (role === 'admin') {
       return [
@@ -77,7 +80,7 @@ export class CampusAiService {
         },
         {
           title: 'Campus operations watch',
-          summary: `${openComplaints} open complaint(s) and ${hallTicketsPending} exam schedule item(s) still need closure.`,
+          summary: `${openComplaints} open complaint(s), ${pendingAdmissions} admission request(s), and ${hallTicketsPending} exam schedule item(s) still need closure.`,
           severity: openComplaints > 0 || hallTicketsPending > 0 ? 'info' : 'success',
           link: '/admin/operations',
           linkLabel: 'View operations',
@@ -89,7 +92,7 @@ export class CampusAiService {
       return [
         {
           title: 'Academic approvals pending',
-          summary: `${this.data.pendingStudents().length} students, ${this.data.pendingTeachers().length} teachers, and ${this.data.pendingLeaves().length} leave request(s) need review.`,
+          summary: `${pendingAdmissions} admissions, ${this.data.pendingStudents().length} students, ${this.data.pendingTeachers().length} teachers, and ${this.data.pendingLeaves().length} leave request(s) need review.`,
           severity: pendingApprovals > 0 ? 'warning' : 'success',
           link: '/hod/admissions',
           linkLabel: 'Open approvals',
@@ -217,6 +220,9 @@ export class CampusAiService {
     if (text.includes('exam') || text.includes('result')) {
       return this.examAnswer(role, user);
     }
+    if (text.includes('admission') || text.includes('complaint')) {
+      return this.operationsAnswer(role);
+    }
     if (text.includes('risk') || text.includes('alert')) {
       return this.riskAnswer(role, user);
     }
@@ -280,6 +286,26 @@ export class CampusAiService {
           label: role === 'admin' ? 'Open finance control' : role === 'hod' ? 'Open payroll' : 'Open finance',
           link: role === 'admin' ? '/admin/finance' : role === 'hod' ? '/hod/salary' : '/student/fees'
         },
+      ],
+    };
+  }
+
+  private operationsAnswer(role: User['role']): AiAnswer {
+    const admissions = this.data.pendingAdmissions().length;
+    const complaints = this.data.complaints().filter(item => item.status !== 'resolved').length;
+    return {
+      title: 'Operations Queue',
+      summary: role === 'admin' || role === 'hod'
+        ? `There are ${admissions} admission request(s) and ${complaints} complaint ticket(s) still active.`
+        : `Admissions and complaints are being tracked centrally with live status updates.`,
+      bullets: [
+        `${admissions} admissions are waiting for review or onboarding.`,
+        `${complaints} complaint ticket(s) are still open or in progress.`,
+        'Use the admin and HOD workspaces to clear pending service and academic operations.',
+      ],
+      actions: [
+        { label: 'Open admissions', link: '/hod/admissions' },
+        { label: 'Open complaint desk', link: '/admin/complaints' },
       ],
     };
   }

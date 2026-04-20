@@ -33,10 +33,13 @@ import { DataService } from '../shared/services/data.service';
             <div>
               <div class="feature-title">{{ticket.title}}</div>
               <div class="feature-meta">{{ticket.category}} · {{ticket.createdAt}}</div>
+              <div class="feature-meta" *ngIf="ticket.assignedDepartment">Assigned to {{ticket.assignedDepartment}}</div>
+              <div class="feature-meta" *ngIf="ticket.resolutionNote">Update: {{ticket.resolutionNote}}</div>
             </div>
             <div class="flex gap-8 flex-center">
               <span class="badge" [class.badge-warning]="ticket.status === 'open'" [class.badge-info]="ticket.status === 'in_progress'" [class.badge-success]="ticket.status === 'resolved'">{{ticket.status}}</span>
-              <button class="btn btn-sm btn-outline" *ngIf="ticket.status !== 'resolved'" (click)="data.updateComplaintStatus(ticket.id, 'resolved')">Mark Resolved</button>
+              <button class="btn btn-sm btn-outline" *ngIf="ticket.status !== 'resolved'" (click)="data.resolveComplaint(ticket.id, 'Resolved by requester')">Mark Resolved</button>
+              <button class="btn btn-sm btn-outline" *ngIf="ticket.status === 'resolved'" (click)="data.reopenComplaint(ticket.id)">Reopen</button>
             </div>
           </div>
         </div>

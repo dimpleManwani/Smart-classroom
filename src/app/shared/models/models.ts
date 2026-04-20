@@ -39,10 +39,63 @@ export interface AccessRole {
 export interface CampusCatalog {
   classes: string[];
   sessions: string[];
+  sections: string[];
+  departments: string[];
   subjects: string[];
   roomPurposes: string[];
   roomTypes: string[];
   announcementAudiences: string[];
+}
+
+export interface InstitutionProfile {
+  name: string;
+  shortName: string;
+  code: string;
+  email: string;
+  phone: string;
+  city: string;
+}
+
+export interface PortalSettings {
+  notifications: boolean;
+  feeAlerts: boolean;
+  autoBackup: boolean;
+  maintenanceMode: boolean;
+}
+
+export interface CampusAccessRequest {
+  id: string;
+  role: User['role'];
+  loginId: string;
+  password: string;
+  name: string;
+  phone: string;
+  class?: string;
+  section?: string;
+  session?: string;
+  teacherId?: string;
+  dept?: string;
+  empId?: string;
+  childRollNo?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  submittedAt: string;
+  reviewerNote?: string;
+}
+
+export interface AdmissionApplication {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string;
+  preferredCourse: string;
+  preferredSection: string;
+  session: string;
+  documents: string[];
+  previousScore: number;
+  status: 'pending' | 'approved' | 'rejected';
+  submittedAt: string;
+  reviewerNote?: string;
+  allocatedRollNo?: string;
 }
 
 export interface Teacher {
@@ -229,6 +282,9 @@ export interface ComplaintTicket {
   status: 'open' | 'in_progress' | 'resolved';
   priority: 'low' | 'medium' | 'high';
   createdAt: string;
+  assignedDepartment?: string;
+  resolutionNote?: string;
+  updatedAt?: string;
 }
 
 export interface LibraryBook {
